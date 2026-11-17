@@ -14,23 +14,41 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Representa uma linha do arquivo cybersecurity_attacks.csv (25 colunas).
  * Os atributos são privados (encapsulamento) e acessados por getters/setters.
  */
 @Entity
-@Table(name = "ataque_cibernetico")
+@Table(name = "ataque_cibernetico",
+        uniqueConstraints = @UniqueConstraint(name = "uk_ataque_cibernetico_hash", columnNames = "hash_registro"))
 public class AtaqueCibernetico {
 
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "ataque_cibernetico_seq")
     @SequenceGenerator(name = "ataque_cibernetico_seq", sequenceName = "ataque_cibernetico_seq", allocationSize = 100)
     private Long id;
+
+    /**
+     * SHA-256 do conteúdo das 25 colunas. Registros com o mesmo conteúdo têm o mesmo hash;
+     * a restrição UNIQUE garante que uma nova importação não duplique dados (idempotência).
+     */
+    @Column(name = "hash_registro", nullable = false, length = 64, updatable = false)
+    private String hashRegistro;
 
     /** CSV: "Timestamp" */
     @Column(name = "data_hora", nullable = false)
@@ -198,6 +216,34 @@ public class AtaqueCibernetico {
 
     public Long getId() {
         return id;
+    }
+
+    public String getHashRegistro() {
+        return hashRegistro;
+    }
+
+    /** Preenche o hash automaticamente antes de inserir/atualizar no banco. */
+    @PrePersist
+    @PreUpdate
+    void atualizarHash() {
+        this.hashRegistro = calcularHash();
+    }
+
+    /** Calcula o SHA-256 (hexadecimal) dos 25 campos, na ordem do CSV. Campos nulos contam como vazio. */
+    public String calcularHash() {
+        String conteudo = Stream.of(dataHora, ipOrigem, ipDestino, portaOrigem, portaDestino, protocolo,
+                        tamanhoPacote, tipoPacote, tipoTrafego, dadosPayload, indicadoresMalware,
+                        pontuacaoAnomalia, alertasAvisos, tipoAtaque, assinaturaAtaque, acaoTomada,
+                        nivelSeveridade, informacoesUsuario, informacoesDispositivo, segmentoRede,
+                        geolocalizacao, informacoesProxy, logsFirewall, alertasIdsIps, origemLog)
+                .map(v -> Objects.toString(v, ""))
+                .collect(Collectors.joining("\u001F")); // separador que não aparece nos dados
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(conteudo.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 indisponível na JVM", e);
+        }
     }
 
     public LocalDateTime getDataHora() {

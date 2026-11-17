@@ -22,3 +22,10 @@ app:
     habilitada: ${IMPORTAR_CSV:true}
     arquivo: ${CSV_PATH:data/cybersecurity_attacks.csv}
     tamanho-lote: 1000
+    diretorio-relatorios: ${RELATORIOS_DIR:relatorios}
+
+logging:
+  file:
+    name: logs/importacao.log
+  level:
+    com.coxitas.projetoapijava: INFO

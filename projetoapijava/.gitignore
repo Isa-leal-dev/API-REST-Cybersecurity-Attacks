@@ -34,3 +34,7 @@ build/
 
 ### Dataset (baixar do Kaggle) ###
 data/*.csv
+
+### Saídas da importação ###
+logs/
+relatorios/
