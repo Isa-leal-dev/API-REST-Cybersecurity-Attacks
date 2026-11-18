@@ -1,11 +1,28 @@
 package com.coxitas.projetoapijava.model;
 
+import com.coxitas.projetoapijava.csv.ConversorAtaqueCibernetico;
+import com.coxitas.projetoapijava.csv.LeitorCsvAtaques;
 import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
 
 import static com.coxitas.projetoapijava.AtaquesDeTeste.ataqueValido;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AtaqueCiberneticoTest {
+
+    /**
+     * Valor gravado no banco pela primeira importação do 1º registro do CSV. Se este teste quebrar,
+     * a fórmula do hash mudou e uma nova importação DUPLICARIA todos os registros já existentes.
+     */
+    @Test
+    void hashEEstavelEntreVersoes() {
+        var registro = new LeitorCsvAtaques().lerTodos(Path.of("src/test/resources/csv/amostra_valida.csv")).getFirst();
+        AtaqueCibernetico primeiro = new ConversorAtaqueCibernetico().converter(registro);
+
+        assertThat(primeiro.calcularHash())
+                .isEqualTo("595dff24c570276c6e748595ebde5168760aa06e3c42c9c6d95e514ec088036a");
+    }
 
     @Test
     void mesmoConteudoGeraMesmoHash() {

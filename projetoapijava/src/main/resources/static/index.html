@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Ataques Cibernéticos</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230a0a0a'/%3E%3Cpath d='M12 4.5 6.5 6.6v4.6c0 3.7 2.4 7 5.5 8.3 3.1-1.3 5.5-4.6 5.5-8.3V6.6z' fill='none' stroke='%23ededed' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topo">
+  <div class="marca">
+    <svg class="marca__icone" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3 5 5.7v5.6c0 4.5 2.9 8.5 7 9.7 4.1-1.2 7-5.2 7-9.7V5.7z"/><path d="m9.2 12 2 2 3.6-3.8"/>
+    </svg>
+    <span class="marca__nome" data-i18n="web.titulo">Ataques Cibernéticos</span>
+  </div>
+
+  <nav class="abas" id="abas" hidden>
+    <a href="#painel" data-aba="painel" data-i18n="web.nav.painel">Visão geral</a>
+    <a href="#ataques" data-aba="ataques" data-i18n="web.nav.ataques">Ataques</a>
+    <a href="#relatorios" data-aba="relatorios" data-i18n="web.nav.relatorios">Relatórios</a>
+  </nav>
+
+  <div class="topo__acoes">
+    <a class="link-discreto" href="swagger-ui.html" target="_blank" rel="noopener" data-i18n="web.docs">Documentação da API</a>
+    <label class="idioma">
+      <span class="sr-only" data-i18n="web.idioma">Idioma</span>
+      <select id="idioma" class="controle-pequeno">
+        <option value="pt-BR">Português</option>
+        <option value="en">English</option>
+      </select>
+    </label>
+    <div id="usuario" class="usuario" hidden>
+      <span class="avatar" id="usuario-inicial" aria-hidden="true"></span>
+      <span class="usuario__texto">
+        <span id="usuario-nome" class="usuario__nome"></span>
+        <span id="usuario-perfil" class="usuario__perfil"></span>
+      </span>
+      <button id="sair" class="botao botao--fantasma botao--pequeno" data-i18n="web.sair">Sair</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Login -->
+  <section id="tela-login" class="login" hidden>
+    <div class="login__cabecalho">
+      <h1 data-i18n="web.login.titulo">Entrar</h1>
+      <p class="discreto" data-i18n="web.subtitulo"></p>
+    </div>
+    <form id="form-login" class="cartao login__form">
+      <label><span data-i18n="web.login.usuario">Usuário</span>
+        <input name="usuario" autocomplete="username" required autofocus></label>
+      <label><span data-i18n="web.login.senha">Senha</span>
+        <input name="senha" type="password" autocomplete="current-password" required></label>
+      <button class="botao botao--largo" type="submit" data-i18n="web.login.entrar">Entrar</button>
+      <p class="erro-texto" id="login-erro" hidden></p>
+    </form>
+  </section>
+
+  <!-- Aplicação -->
+  <div id="tela-app" hidden>
+
+    <!-- Filtros: valem para todas as abas (painel, tabela e relatórios) -->
+    <form id="form-filtros" class="barra-filtros" data-i18n-aria="web.filtros.titulo">
+      <details class="filtro" data-resumo="opcoes">
+        <summary><span class="filtro__mais" aria-hidden="true"></span><span data-i18n="web.filtros.tipoAtaque"></span><span class="filtro__valor"></span></summary>
+        <div class="filtro__painel"><div class="opcoes" data-enum="TipoAtaque" data-campo="tipoAtaque"></div></div>
+      </details>
+      <details class="filtro" data-resumo="opcoes">
+        <summary><span class="filtro__mais" aria-hidden="true"></span><span data-i18n="web.filtros.nivelSeveridade"></span><span class="filtro__valor"></span></summary>
+        <div class="filtro__painel"><div class="opcoes" data-enum="NivelSeveridade" data-campo="nivelSeveridade"></div></div>
+      </details>
+      <details class="filtro" data-resumo="opcoes">
+        <summary><span class="filtro__mais" aria-hidden="true"></span><span data-i18n="web.filtros.protocolo"></span><span class="filtro__valor"></span></summary>
+        <div class="filtro__painel"><div class="opcoes" data-enum="Protocolo" data-campo="protocolo"></div></div>
+      </details>
+      <details class="filtro" data-resumo="opcoes">
+        <summary><span class="filtro__mais" aria-hidden="true"></span><span data-i18n="web.filtros.acaoTomada"></span><span class="filtro__valor"></span></summary>
+        <div class="filtro__painel"><div class="opcoes" data-enum="AcaoTomada" data-campo="acaoTomada"></div></div>
+      </details>
+      <details class="filtro" data-resumo="periodo">
+        <summary><span class="filtro__mais" aria-hidden="true"></span><span data-i18n="web.filtros.periodo"></span><span class="filtro__valor"></span></summary>
+        <div class="filtro__painel filtro__painel--campos">
+          <label><span data-i18n="web.filtros.dataInicio"></span><input type="datetime-local" name="dataInicio" step="1"></label>
+          <label><span data-i18n="web.filtros.dataFim"></span><input type="datetime-local" name="dataFim" step="1"></label>
+        </div>
+      </details>
+      <details class="filtro" data-resumo="pontuacao">
+        <summary><span class="filtro__mais" aria-hidden="true"></span><span data-i18n="web.filtros.pontuacao"></span><span class="filtro__valor"></span></summary>
+        <div class="filtro__painel filtro__painel--campos filtro__painel--duas">
+          <label><span data-i18n="web.filtros.pontuacaoMin"></span><input type="number" name="pontuacaoMin" min="0" max="100" step="0.01"></label>
+          <label><span data-i18n="web.filtros.pontuacaoMax"></span><input type="number" name="pontuacaoMax" min="0" max="100" step="0.01"></label>
+        </div>
+      </details>
+      <details class="filtro" data-resumo="mais">
+        <summary><span class="filtro__mais" aria-hidden="true"></span><span data-i18n="web.filtros.mais"></span><span class="filtro__valor"></span></summary>
+        <div class="filtro__painel filtro__painel--campos">
+          <label><span data-i18n="web.filtros.ipOrigem"></span><input name="ipOrigem" placeholder="192.168."></label>
+          <label><span data-i18n="web.filtros.texto"></span><input name="texto" data-i18n-placeholder="web.filtros.textoDica"></label>
+          <label><span data-i18n="web.filtros.situacao"></span><select name="situacao" data-enum-select="Situacao"></select></label>
+          <button class="botao botao--pequeno" type="submit" data-i18n="web.filtros.aplicar">Aplicar</button>
+        </div>
+      </details>
+      <button id="limpar-filtros" class="botao-texto" type="reset" data-i18n="web.filtros.limpar" hidden>Limpar</button>
+      <span id="total-filtrado" class="barra-filtros__total" aria-live="polite"></span>
+    </form>
+
+    <!-- Visão geral -->
+    <section id="vista-painel" class="vista" data-vista="painel">
+      <div id="kpis" class="kpis"></div>
+
+      <div class="grade-painel">
+        <article class="cartao grafico grafico--largo">
+          <header class="grafico__topo">
+            <div>
+              <h2 data-i18n="web.painel.mensal.titulo"></h2>
+              <p class="discreto" data-i18n="web.painel.mensal.descricao"></p>
+            </div>
+            <button class="botao botao--fantasma botao--pequeno" data-alternar="mensal" data-i18n="web.painel.verTabela"></button>
+          </header>
+          <div id="grafico-mensal" class="grafico__corpo grafico__corpo--linha"></div>
+        </article>
+
+        <article class="cartao grafico">
+          <header class="grafico__topo">
+            <div>
+              <h2 data-i18n="web.painel.severidade.titulo"></h2>
+              <p class="discreto" data-i18n="web.painel.severidade.descricao"></p>
+            </div>
+            <button class="botao botao--fantasma botao--pequeno" data-alternar="severidade" data-i18n="web.painel.verTabela"></button>
+          </header>
+          <div id="legenda-severidade" class="legenda"></div>
+          <div id="grafico-severidade" class="grafico__corpo"></div>
+        </article>
+      </div>
+
+      <div class="grade-distribuicao">
+        <article class="cartao grafico" data-dimensao="ACAO_TOMADA">
+          <header class="grafico__topo"><div><h2 data-i18n="web.painel.acao.titulo"></h2><p class="discreto" data-i18n="web.painel.distribuicao.descricao"></p></div></header>
+          <div class="grafico__corpo"></div>
+        </article>
+        <article class="cartao grafico" data-dimensao="PROTOCOLO">
+          <header class="grafico__topo"><div><h2 data-i18n="web.painel.protocolo.titulo"></h2><p class="discreto" data-i18n="web.painel.distribuicao.descricao"></p></div></header>
+          <div class="grafico__corpo"></div>
+        </article>
+        <article class="cartao grafico" data-dimensao="TIPO_TRAFEGO">
+          <header class="grafico__topo"><div><h2 data-i18n="web.painel.trafego.titulo"></h2><p class="discreto" data-i18n="web.painel.distribuicao.descricao"></p></div></header>
+          <div class="grafico__corpo"></div>
+        </article>
+        <article class="cartao grafico" data-dimensao="SEGMENTO_REDE">
+          <header class="grafico__topo"><div><h2 data-i18n="web.painel.segmento.titulo"></h2><p class="discreto" data-i18n="web.painel.distribuicao.descricao"></p></div></header>
+          <div class="grafico__corpo"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Tabela de ataques -->
+    <section id="vista-ataques" class="vista" data-vista="ataques" hidden>
+      <div class="cartao cartao--tabela">
+        <div class="secao-titulo">
+          <h2 data-i18n="web.tabela.titulo">Ataques</h2>
+          <button id="novo" class="botao botao--pequeno" data-admin hidden data-i18n="web.tabela.novo">Novo ataque</button>
+        </div>
+        <div class="tabela-rolagem">
+          <table class="tabela">
+            <thead><tr id="cabecalho-tabela"></tr></thead>
+            <tbody id="corpo-tabela"></tbody>
+          </table>
+        </div>
+        <nav class="paginacao">
+          <span id="info-paginacao" class="discreto"></span>
+          <label class="por-pagina">
+            <select id="tamanho" class="controle-pequeno"><option>10</option><option selected>20</option><option>50</option><option>100</option></select>
+            <span data-i18n="web.paginacao.porPagina">por página</span>
+          </label>
+          <button id="anterior" class="botao botao--fantasma botao--pequeno" data-i18n="web.paginacao.anterior">Anterior</button>
+          <button id="proxima" class="botao botao--fantasma botao--pequeno" data-i18n="web.paginacao.proxima">Próxima</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Relatórios -->
+    <section id="vista-relatorios" class="vista" data-vista="relatorios" hidden>
+      <div class="cartao cartao--tabela">
+        <div class="secao-titulo">
+          <div>
+            <h2 data-i18n="web.relatorios.titulo">Relatórios</h2>
+            <p class="discreto" data-i18n="web.relatorios.descricao"></p>
+          </div>
+          <div class="botoes">
+            <button class="botao botao--fantasma botao--pequeno" data-relatorio="CSV" data-i18n="web.relatorios.csv">Exportar CSV</button>
+            <button class="botao botao--pequeno" data-relatorio="ESTATISTICAS" data-i18n="web.relatorios.estatisticas">Gerar estatísticas</button>
+          </div>
+        </div>
+        <div class="tabela-rolagem">
+          <table class="tabela">
+            <thead><tr>
+              <th data-i18n="web.relatorios.tipo"></th><th data-i18n="web.relatorios.status"></th>
+              <th data-i18n="web.relatorios.criadoEm"></th><th class="num" data-i18n="web.relatorios.registros"></th><th></th>
+            </tr></thead>
+            <tbody id="corpo-relatorios"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="dialogo" class="dialogo">
+  <div class="dialogo__topo">
+    <h2 id="dialogo-titulo"></h2>
+    <button class="icone" data-fechar aria-label="Fechar">×</button>
+  </div>
+  <div id="dialogo-corpo"></div>
+</dialog>
+
+<div id="balao" class="balao" role="tooltip" hidden></div>
+<div id="avisos" class="avisos" aria-live="polite"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

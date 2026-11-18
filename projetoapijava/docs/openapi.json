@@ -1,0 +1,2220 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API de Ataques Cibern\u00e9ticos",
+    "description": "Consulta, filtra e gerencia os ataques importados do dataset Cyber Security Attacks (Kaggle).\n\n**Autentica\u00e7\u00e3o:** JWT. Fa\u00e7a `POST /api/auth/login` com `{\"usuario\": \"...\", \"senha\": \"...\"}`, copie o `token` da resposta e clique em **Authorize**. Perfis: ADMIN (tudo) e ANALISTA (leitura e relat\u00f3rios); os usu\u00e1rios e senhas ficam no `.env`.\n\n**Idioma:** envie `Accept-Language: en` ou `?lang=en` para mensagens em ingl\u00eas.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8089",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Ataques",
+      "description": "Consulta, filtros e gerenciamento dos ataques cibern\u00e9ticos"
+    }
+  ],
+  "paths": {
+    "/api/ataques/{id}": {
+      "get": {
+        "tags": [
+          "Ataques"
+        ],
+        "summary": "Busca um ataque pelo id",
+        "operationId": "buscar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "N\u00e3o encontrado ou exclu\u00eddo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtaqueResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Ataques"
+        ],
+        "summary": "Atualiza todos os campos de um ataque (ADMIN)",
+        "operationId": "atualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtaqueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtaqueResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Ataques"
+        ],
+        "summary": "Exclus\u00e3o l\u00f3gica (ADMIN): o registro deixa de aparecer, mas continua no banco",
+        "operationId": "excluir",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Exclu\u00eddo"
+          }
+        }
+      }
+    },
+    "/api/relatorios": {
+      "get": {
+        "tags": [
+          "Relat\u00f3rios"
+        ],
+        "summary": "Lista os relat\u00f3rios solicitados (mais recentes primeiro)",
+        "operationId": "listar",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RelatorioResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Relat\u00f3rios"
+        ],
+        "summary": "Solicita um relat\u00f3rio (CSV ou ESTATISTICAS); a gera\u00e7\u00e3o \u00e9 ass\u00edncrona",
+        "operationId": "solicitar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitacaoRelatorio"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Aceito: acompanhe pelo cabe\u00e7alho Location",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/importacao": {
+      "post": {
+        "tags": [
+          "Importa\u00e7\u00e3o (Projeto 1)"
+        ],
+        "summary": "Importa o CSV configurado em app.importacao.arquivo (ADMIN). Reexecutar n\u00e3o duplica dados.",
+        "operationId": "importar",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportacaoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Autentica\u00e7\u00e3o"
+        ],
+        "summary": "Autentica e devolve um token JWT",
+        "description": "Envie o token nas demais requisi\u00e7\u00f5es: Authorization: Bearer <token>",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Usu\u00e1rio ou senha inv\u00e1lidos",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/ataques": {
+      "get": {
+        "tags": [
+          "Ataques"
+        ],
+        "summary": "Lista ataques com filtros combinados e pagina\u00e7\u00e3o",
+        "description": "Ex.: ?tipoAtaque=DDOS&nivelSeveridade=ALTO&dataInicio=2023-01-01T00:00:00&page=0&size=20&sort=pontuacaoAnomalia,desc",
+        "operationId": "listar_1",
+        "parameters": [
+          {
+            "name": "tipoAtaque",
+            "in": "query",
+            "description": "Um ou mais tipos de ataque",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais tipos de ataque",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais tipos de ataque",
+                "enum": [
+                  "MALWARE",
+                  "DDOS",
+                  "INTRUSAO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "nivelSeveridade",
+            "in": "query",
+            "description": "Um ou mais n\u00edveis de severidade",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais n\u00edveis de severidade",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais n\u00edveis de severidade",
+                "enum": [
+                  "BAIXO",
+                  "MEDIO",
+                  "ALTO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "protocolo",
+            "in": "query",
+            "description": "Um ou mais protocolos",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais protocolos",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais protocolos",
+                "enum": [
+                  "TCP",
+                  "UDP",
+                  "ICMP"
+                ]
+              }
+            }
+          },
+          {
+            "name": "acaoTomada",
+            "in": "query",
+            "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+              "items": {
+                "type": "string",
+                "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+                "enum": [
+                  "REGISTRADO",
+                  "BLOQUEADO",
+                  "IGNORADO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "tipoTrafego",
+            "in": "query",
+            "description": "Um ou mais tipos de tr\u00e1fego",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais tipos de tr\u00e1fego",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais tipos de tr\u00e1fego",
+                "enum": [
+                  "DNS",
+                  "HTTP",
+                  "FTP"
+                ]
+              }
+            }
+          },
+          {
+            "name": "origemLog",
+            "in": "query",
+            "description": "Uma ou mais origens de log",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Uma ou mais origens de log",
+              "items": {
+                "type": "string",
+                "description": "Uma ou mais origens de log",
+                "enum": [
+                  "SERVIDOR",
+                  "FIREWALL"
+                ]
+              }
+            }
+          },
+          {
+            "name": "ipOrigem",
+            "in": "query",
+            "description": "IP de origem (ou prefixo, ex.: 192.168.)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IP de origem (ou prefixo, ex.: 192.168.)"
+            }
+          },
+          {
+            "name": "ipDestino",
+            "in": "query",
+            "description": "IP de destino (ou prefixo)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IP de destino (ou prefixo)"
+            }
+          },
+          {
+            "name": "segmentoRede",
+            "in": "query",
+            "description": "Segmento de rede exato, ex.: Segment A",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Segmento de rede exato, ex.: Segment A"
+            }
+          },
+          {
+            "name": "texto",
+            "in": "query",
+            "description": "Texto contido em usu\u00e1rio, dispositivo, geolocaliza\u00e7\u00e3o ou payload",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Texto contido em usu\u00e1rio, dispositivo, geolocaliza\u00e7\u00e3o ou payload"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Data/hora m\u00ednima (ISO 8601)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Data/hora m\u00ednima (ISO 8601)",
+              "example": "2023-01-01T00:00:00"
+            },
+            "example": "2023-01-01T00:00:00"
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Data/hora m\u00e1xima (ISO 8601)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Data/hora m\u00e1xima (ISO 8601)",
+              "example": "2023-12-31T23:59:59"
+            },
+            "example": "2023-12-31T23:59:59"
+          },
+          {
+            "name": "pontuacaoMin",
+            "in": "query",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00ednima (0-100)",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "description": "Pontua\u00e7\u00e3o de anomalia m\u00ednima (0-100)"
+            }
+          },
+          {
+            "name": "pontuacaoMax",
+            "in": "query",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00e1xima (0-100)",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "description": "Pontua\u00e7\u00e3o de anomalia m\u00e1xima (0-100)"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "ATIVOS (padr\u00e3o), EXCLUIDOS ou TODOS",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "ATIVOS (padr\u00e3o), EXCLUIDOS ou TODOS",
+              "enum": [
+                "ATIVOS",
+                "EXCLUIDOS",
+                "TODOS"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "default": [
+                "dataHora,DESC"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaAtaqueResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Ataques"
+        ],
+        "summary": "Cria um ataque (ADMIN)",
+        "operationId": "criar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtaqueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Criado",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtaqueResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "J\u00e1 existe um registro com os mesmos dados",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtaqueResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ataques/{id}/restaurar": {
+      "post": {
+        "tags": [
+          "Ataques"
+        ],
+        "summary": "Restaura um ataque exclu\u00eddo logicamente (ADMIN)",
+        "operationId": "restaurar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtaqueResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Verifica se a API est\u00e1 no ar (n\u00e3o exige autentica\u00e7\u00e3o)",
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/relatorios/{id}": {
+      "get": {
+        "tags": [
+          "Relat\u00f3rios"
+        ],
+        "summary": "Status de um relat\u00f3rio",
+        "operationId": "buscar_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/relatorios/{id}/arquivo": {
+      "get": {
+        "tags": [
+          "Relat\u00f3rios"
+        ],
+        "summary": "Baixa o arquivo do relat\u00f3rio conclu\u00eddo",
+        "operationId": "baixar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "409": {
+            "description": "Relat\u00f3rio ainda n\u00e3o conclu\u00eddo",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/i18n": {
+      "get": {
+        "tags": [
+          "Internacionaliza\u00e7\u00e3o"
+        ],
+        "summary": "Textos da interface web (use ?lang=pt-BR ou ?lang=en)",
+        "operationId": "traducoes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraducoesResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/eu": {
+      "get": {
+        "tags": [
+          "Usu\u00e1rio"
+        ],
+        "summary": "Usu\u00e1rio autenticado e seus perfis (usado pela p\u00e1gina web no login)",
+        "operationId": "eu",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estatisticas": {
+      "get": {
+        "tags": [
+          "Estat\u00edsticas"
+        ],
+        "summary": "Contagem agrupada por um campo (?agruparPor=PROTOCOLO, NIVEL_SEVERIDADE...)",
+        "operationId": "agrupar",
+        "parameters": [
+          {
+            "name": "agruparPor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "TIPO_ATAQUE",
+              "enum": [
+                "TIPO_ATAQUE",
+                "NIVEL_SEVERIDADE",
+                "PROTOCOLO",
+                "ACAO_TOMADA",
+                "TIPO_TRAFEGO",
+                "ORIGEM_LOG",
+                "SEGMENTO_REDE"
+              ]
+            }
+          },
+          {
+            "name": "tipoAtaque",
+            "in": "query",
+            "description": "Um ou mais tipos de ataque",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais tipos de ataque",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais tipos de ataque",
+                "enum": [
+                  "MALWARE",
+                  "DDOS",
+                  "INTRUSAO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "nivelSeveridade",
+            "in": "query",
+            "description": "Um ou mais n\u00edveis de severidade",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais n\u00edveis de severidade",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais n\u00edveis de severidade",
+                "enum": [
+                  "BAIXO",
+                  "MEDIO",
+                  "ALTO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "protocolo",
+            "in": "query",
+            "description": "Um ou mais protocolos",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais protocolos",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais protocolos",
+                "enum": [
+                  "TCP",
+                  "UDP",
+                  "ICMP"
+                ]
+              }
+            }
+          },
+          {
+            "name": "acaoTomada",
+            "in": "query",
+            "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+              "items": {
+                "type": "string",
+                "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+                "enum": [
+                  "REGISTRADO",
+                  "BLOQUEADO",
+                  "IGNORADO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "tipoTrafego",
+            "in": "query",
+            "description": "Um ou mais tipos de tr\u00e1fego",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais tipos de tr\u00e1fego",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais tipos de tr\u00e1fego",
+                "enum": [
+                  "DNS",
+                  "HTTP",
+                  "FTP"
+                ]
+              }
+            }
+          },
+          {
+            "name": "origemLog",
+            "in": "query",
+            "description": "Uma ou mais origens de log",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Uma ou mais origens de log",
+              "items": {
+                "type": "string",
+                "description": "Uma ou mais origens de log",
+                "enum": [
+                  "SERVIDOR",
+                  "FIREWALL"
+                ]
+              }
+            }
+          },
+          {
+            "name": "ipOrigem",
+            "in": "query",
+            "description": "IP de origem (ou prefixo, ex.: 192.168.)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IP de origem (ou prefixo, ex.: 192.168.)"
+            }
+          },
+          {
+            "name": "ipDestino",
+            "in": "query",
+            "description": "IP de destino (ou prefixo)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IP de destino (ou prefixo)"
+            }
+          },
+          {
+            "name": "segmentoRede",
+            "in": "query",
+            "description": "Segmento de rede exato, ex.: Segment A",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Segmento de rede exato, ex.: Segment A"
+            }
+          },
+          {
+            "name": "texto",
+            "in": "query",
+            "description": "Texto contido em usu\u00e1rio, dispositivo, geolocaliza\u00e7\u00e3o ou payload",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Texto contido em usu\u00e1rio, dispositivo, geolocaliza\u00e7\u00e3o ou payload"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Data/hora m\u00ednima (ISO 8601)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Data/hora m\u00ednima (ISO 8601)",
+              "example": "2023-01-01T00:00:00"
+            },
+            "example": "2023-01-01T00:00:00"
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Data/hora m\u00e1xima (ISO 8601)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Data/hora m\u00e1xima (ISO 8601)",
+              "example": "2023-12-31T23:59:59"
+            },
+            "example": "2023-12-31T23:59:59"
+          },
+          {
+            "name": "pontuacaoMin",
+            "in": "query",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00ednima (0-100)",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "description": "Pontua\u00e7\u00e3o de anomalia m\u00ednima (0-100)"
+            }
+          },
+          {
+            "name": "pontuacaoMax",
+            "in": "query",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00e1xima (0-100)",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "description": "Pontua\u00e7\u00e3o de anomalia m\u00e1xima (0-100)"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "ATIVOS (padr\u00e3o), EXCLUIDOS ou TODOS",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "ATIVOS (padr\u00e3o), EXCLUIDOS ou TODOS",
+              "enum": [
+                "ATIVOS",
+                "EXCLUIDOS",
+                "TODOS"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContagemGrupo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estatisticas/tipos-ataque": {
+      "get": {
+        "tags": [
+          "Estat\u00edsticas"
+        ],
+        "summary": "Totais, percentuais, pontua\u00e7\u00e3o e severidade por tipo de ataque",
+        "operationId": "porTipoAtaque",
+        "parameters": [
+          {
+            "name": "tipoAtaque",
+            "in": "query",
+            "description": "Um ou mais tipos de ataque",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais tipos de ataque",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais tipos de ataque",
+                "enum": [
+                  "MALWARE",
+                  "DDOS",
+                  "INTRUSAO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "nivelSeveridade",
+            "in": "query",
+            "description": "Um ou mais n\u00edveis de severidade",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais n\u00edveis de severidade",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais n\u00edveis de severidade",
+                "enum": [
+                  "BAIXO",
+                  "MEDIO",
+                  "ALTO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "protocolo",
+            "in": "query",
+            "description": "Um ou mais protocolos",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais protocolos",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais protocolos",
+                "enum": [
+                  "TCP",
+                  "UDP",
+                  "ICMP"
+                ]
+              }
+            }
+          },
+          {
+            "name": "acaoTomada",
+            "in": "query",
+            "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+              "items": {
+                "type": "string",
+                "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+                "enum": [
+                  "REGISTRADO",
+                  "BLOQUEADO",
+                  "IGNORADO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "tipoTrafego",
+            "in": "query",
+            "description": "Um ou mais tipos de tr\u00e1fego",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais tipos de tr\u00e1fego",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais tipos de tr\u00e1fego",
+                "enum": [
+                  "DNS",
+                  "HTTP",
+                  "FTP"
+                ]
+              }
+            }
+          },
+          {
+            "name": "origemLog",
+            "in": "query",
+            "description": "Uma ou mais origens de log",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Uma ou mais origens de log",
+              "items": {
+                "type": "string",
+                "description": "Uma ou mais origens de log",
+                "enum": [
+                  "SERVIDOR",
+                  "FIREWALL"
+                ]
+              }
+            }
+          },
+          {
+            "name": "ipOrigem",
+            "in": "query",
+            "description": "IP de origem (ou prefixo, ex.: 192.168.)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IP de origem (ou prefixo, ex.: 192.168.)"
+            }
+          },
+          {
+            "name": "ipDestino",
+            "in": "query",
+            "description": "IP de destino (ou prefixo)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IP de destino (ou prefixo)"
+            }
+          },
+          {
+            "name": "segmentoRede",
+            "in": "query",
+            "description": "Segmento de rede exato, ex.: Segment A",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Segmento de rede exato, ex.: Segment A"
+            }
+          },
+          {
+            "name": "texto",
+            "in": "query",
+            "description": "Texto contido em usu\u00e1rio, dispositivo, geolocaliza\u00e7\u00e3o ou payload",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Texto contido em usu\u00e1rio, dispositivo, geolocaliza\u00e7\u00e3o ou payload"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Data/hora m\u00ednima (ISO 8601)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Data/hora m\u00ednima (ISO 8601)",
+              "example": "2023-01-01T00:00:00"
+            },
+            "example": "2023-01-01T00:00:00"
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Data/hora m\u00e1xima (ISO 8601)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Data/hora m\u00e1xima (ISO 8601)",
+              "example": "2023-12-31T23:59:59"
+            },
+            "example": "2023-12-31T23:59:59"
+          },
+          {
+            "name": "pontuacaoMin",
+            "in": "query",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00ednima (0-100)",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "description": "Pontua\u00e7\u00e3o de anomalia m\u00ednima (0-100)"
+            }
+          },
+          {
+            "name": "pontuacaoMax",
+            "in": "query",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00e1xima (0-100)",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "description": "Pontua\u00e7\u00e3o de anomalia m\u00e1xima (0-100)"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "ATIVOS (padr\u00e3o), EXCLUIDOS ou TODOS",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "ATIVOS (padr\u00e3o), EXCLUIDOS ou TODOS",
+              "enum": [
+                "ATIVOS",
+                "EXCLUIDOS",
+                "TODOS"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EstatisticaTipoAtaque"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estatisticas/por-mes": {
+      "get": {
+        "tags": [
+          "Estat\u00edsticas"
+        ],
+        "summary": "Ataques por m\u00eas (yyyy-MM), com quantos s\u00e3o de severidade alta",
+        "operationId": "porMes",
+        "parameters": [
+          {
+            "name": "tipoAtaque",
+            "in": "query",
+            "description": "Um ou mais tipos de ataque",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais tipos de ataque",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais tipos de ataque",
+                "enum": [
+                  "MALWARE",
+                  "DDOS",
+                  "INTRUSAO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "nivelSeveridade",
+            "in": "query",
+            "description": "Um ou mais n\u00edveis de severidade",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais n\u00edveis de severidade",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais n\u00edveis de severidade",
+                "enum": [
+                  "BAIXO",
+                  "MEDIO",
+                  "ALTO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "protocolo",
+            "in": "query",
+            "description": "Um ou mais protocolos",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais protocolos",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais protocolos",
+                "enum": [
+                  "TCP",
+                  "UDP",
+                  "ICMP"
+                ]
+              }
+            }
+          },
+          {
+            "name": "acaoTomada",
+            "in": "query",
+            "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+              "items": {
+                "type": "string",
+                "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+                "enum": [
+                  "REGISTRADO",
+                  "BLOQUEADO",
+                  "IGNORADO"
+                ]
+              }
+            }
+          },
+          {
+            "name": "tipoTrafego",
+            "in": "query",
+            "description": "Um ou mais tipos de tr\u00e1fego",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Um ou mais tipos de tr\u00e1fego",
+              "items": {
+                "type": "string",
+                "description": "Um ou mais tipos de tr\u00e1fego",
+                "enum": [
+                  "DNS",
+                  "HTTP",
+                  "FTP"
+                ]
+              }
+            }
+          },
+          {
+            "name": "origemLog",
+            "in": "query",
+            "description": "Uma ou mais origens de log",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "description": "Uma ou mais origens de log",
+              "items": {
+                "type": "string",
+                "description": "Uma ou mais origens de log",
+                "enum": [
+                  "SERVIDOR",
+                  "FIREWALL"
+                ]
+              }
+            }
+          },
+          {
+            "name": "ipOrigem",
+            "in": "query",
+            "description": "IP de origem (ou prefixo, ex.: 192.168.)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IP de origem (ou prefixo, ex.: 192.168.)"
+            }
+          },
+          {
+            "name": "ipDestino",
+            "in": "query",
+            "description": "IP de destino (ou prefixo)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "IP de destino (ou prefixo)"
+            }
+          },
+          {
+            "name": "segmentoRede",
+            "in": "query",
+            "description": "Segmento de rede exato, ex.: Segment A",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Segmento de rede exato, ex.: Segment A"
+            }
+          },
+          {
+            "name": "texto",
+            "in": "query",
+            "description": "Texto contido em usu\u00e1rio, dispositivo, geolocaliza\u00e7\u00e3o ou payload",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Texto contido em usu\u00e1rio, dispositivo, geolocaliza\u00e7\u00e3o ou payload"
+            }
+          },
+          {
+            "name": "dataInicio",
+            "in": "query",
+            "description": "Data/hora m\u00ednima (ISO 8601)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Data/hora m\u00ednima (ISO 8601)",
+              "example": "2023-01-01T00:00:00"
+            },
+            "example": "2023-01-01T00:00:00"
+          },
+          {
+            "name": "dataFim",
+            "in": "query",
+            "description": "Data/hora m\u00e1xima (ISO 8601)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Data/hora m\u00e1xima (ISO 8601)",
+              "example": "2023-12-31T23:59:59"
+            },
+            "example": "2023-12-31T23:59:59"
+          },
+          {
+            "name": "pontuacaoMin",
+            "in": "query",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00ednima (0-100)",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "description": "Pontua\u00e7\u00e3o de anomalia m\u00ednima (0-100)"
+            }
+          },
+          {
+            "name": "pontuacaoMax",
+            "in": "query",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00e1xima (0-100)",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double",
+              "description": "Pontua\u00e7\u00e3o de anomalia m\u00e1xima (0-100)"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "description": "ATIVOS (padr\u00e3o), EXCLUIDOS ou TODOS",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "ATIVOS (padr\u00e3o), EXCLUIDOS ou TODOS",
+              "enum": [
+                "ATIVOS",
+                "EXCLUIDOS",
+                "TODOS"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContagemMensal"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AtaqueRequest": {
+        "type": "object",
+        "description": "Dados de um ataque cibern\u00e9tico (as 25 colunas do CSV)",
+        "properties": {
+          "dataHora": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2023-05-30T06:33:58"
+          },
+          "ipOrigem": {
+            "type": "string",
+            "example": "103.216.15.12",
+            "minLength": 1,
+            "pattern": "^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$"
+          },
+          "ipDestino": {
+            "type": "string",
+            "example": "84.9.164.252",
+            "minLength": 1,
+            "pattern": "^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$"
+          },
+          "portaOrigem": {
+            "type": "integer",
+            "format": "int32",
+            "example": 31225,
+            "maximum": 65535,
+            "minimum": 0
+          },
+          "portaDestino": {
+            "type": "integer",
+            "format": "int32",
+            "example": 17616,
+            "maximum": 65535,
+            "minimum": 0
+          },
+          "protocolo": {
+            "type": "string",
+            "enum": [
+              "TCP",
+              "UDP",
+              "ICMP"
+            ]
+          },
+          "tamanhoPacote": {
+            "type": "integer",
+            "format": "int32",
+            "example": 503,
+            "maximum": 65535,
+            "minimum": 1
+          },
+          "tipoPacote": {
+            "type": "string",
+            "enum": [
+              "DADOS",
+              "CONTROLE"
+            ]
+          },
+          "tipoTrafego": {
+            "type": "string",
+            "enum": [
+              "DNS",
+              "HTTP",
+              "FTP"
+            ]
+          },
+          "dadosPayload": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "indicadoresMalware": {
+            "type": "string",
+            "example": "IoC Detected",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "pontuacaoAnomalia": {
+            "type": "number",
+            "format": "double",
+            "example": 28.67,
+            "maximum": 100.0,
+            "minimum": 0.0
+          },
+          "alertasAvisos": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "tipoAtaque": {
+            "type": "string",
+            "enum": [
+              "MALWARE",
+              "DDOS",
+              "INTRUSAO"
+            ]
+          },
+          "assinaturaAtaque": {
+            "type": "string",
+            "example": "Known Pattern B",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "acaoTomada": {
+            "type": "string",
+            "enum": [
+              "REGISTRADO",
+              "BLOQUEADO",
+              "IGNORADO"
+            ]
+          },
+          "nivelSeveridade": {
+            "type": "string",
+            "enum": [
+              "BAIXO",
+              "MEDIO",
+              "ALTO"
+            ]
+          },
+          "informacoesUsuario": {
+            "type": "string",
+            "example": "Reyansh Dugal",
+            "maxLength": 100,
+            "minLength": 0
+          },
+          "informacoesDispositivo": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "segmentoRede": {
+            "type": "string",
+            "example": "Segment A",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "geolocalizacao": {
+            "type": "string",
+            "example": "Jamshedpur, Sikkim",
+            "maxLength": 150,
+            "minLength": 0
+          },
+          "informacoesProxy": {
+            "type": "string",
+            "pattern": "^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$"
+          },
+          "logsFirewall": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "alertasIdsIps": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 0
+          },
+          "origemLog": {
+            "type": "string",
+            "enum": [
+              "SERVIDOR",
+              "FIREWALL"
+            ]
+          }
+        },
+        "required": [
+          "acaoTomada",
+          "dataHora",
+          "ipDestino",
+          "ipOrigem",
+          "nivelSeveridade",
+          "origemLog",
+          "pontuacaoAnomalia",
+          "portaDestino",
+          "portaOrigem",
+          "protocolo",
+          "tamanhoPacote",
+          "tipoAtaque",
+          "tipoPacote",
+          "tipoTrafego"
+        ]
+      },
+      "AtaqueResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dataHora": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ipOrigem": {
+            "type": "string"
+          },
+          "ipDestino": {
+            "type": "string"
+          },
+          "portaOrigem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "portaDestino": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "protocolo": {
+            "type": "string",
+            "enum": [
+              "TCP",
+              "UDP",
+              "ICMP"
+            ]
+          },
+          "tamanhoPacote": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tipoPacote": {
+            "type": "string",
+            "enum": [
+              "DADOS",
+              "CONTROLE"
+            ]
+          },
+          "tipoTrafego": {
+            "type": "string",
+            "enum": [
+              "DNS",
+              "HTTP",
+              "FTP"
+            ]
+          },
+          "dadosPayload": {
+            "type": "string"
+          },
+          "indicadoresMalware": {
+            "type": "string"
+          },
+          "pontuacaoAnomalia": {
+            "type": "number",
+            "format": "double"
+          },
+          "alertasAvisos": {
+            "type": "string"
+          },
+          "tipoAtaque": {
+            "type": "string",
+            "enum": [
+              "MALWARE",
+              "DDOS",
+              "INTRUSAO"
+            ]
+          },
+          "assinaturaAtaque": {
+            "type": "string"
+          },
+          "acaoTomada": {
+            "type": "string",
+            "enum": [
+              "REGISTRADO",
+              "BLOQUEADO",
+              "IGNORADO"
+            ]
+          },
+          "nivelSeveridade": {
+            "type": "string",
+            "enum": [
+              "BAIXO",
+              "MEDIO",
+              "ALTO"
+            ]
+          },
+          "informacoesUsuario": {
+            "type": "string"
+          },
+          "informacoesDispositivo": {
+            "type": "string"
+          },
+          "segmentoRede": {
+            "type": "string"
+          },
+          "geolocalizacao": {
+            "type": "string"
+          },
+          "informacoesProxy": {
+            "type": "string"
+          },
+          "logsFirewall": {
+            "type": "string"
+          },
+          "alertasIdsIps": {
+            "type": "string"
+          },
+          "origemLog": {
+            "type": "string",
+            "enum": [
+              "SERVIDOR",
+              "FIREWALL"
+            ]
+          },
+          "excluidoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FiltroAtaque": {
+        "type": "object",
+        "properties": {
+          "tipoAtaque": {
+            "type": "array",
+            "description": "Um ou mais tipos de ataque",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MALWARE",
+                "DDOS",
+                "INTRUSAO"
+              ]
+            }
+          },
+          "nivelSeveridade": {
+            "type": "array",
+            "description": "Um ou mais n\u00edveis de severidade",
+            "items": {
+              "type": "string",
+              "enum": [
+                "BAIXO",
+                "MEDIO",
+                "ALTO"
+              ]
+            }
+          },
+          "protocolo": {
+            "type": "array",
+            "description": "Um ou mais protocolos",
+            "items": {
+              "type": "string",
+              "enum": [
+                "TCP",
+                "UDP",
+                "ICMP"
+              ]
+            }
+          },
+          "acaoTomada": {
+            "type": "array",
+            "description": "Uma ou mais a\u00e7\u00f5es tomadas",
+            "items": {
+              "type": "string",
+              "enum": [
+                "REGISTRADO",
+                "BLOQUEADO",
+                "IGNORADO"
+              ]
+            }
+          },
+          "tipoTrafego": {
+            "type": "array",
+            "description": "Um ou mais tipos de tr\u00e1fego",
+            "items": {
+              "type": "string",
+              "enum": [
+                "DNS",
+                "HTTP",
+                "FTP"
+              ]
+            }
+          },
+          "origemLog": {
+            "type": "array",
+            "description": "Uma ou mais origens de log",
+            "items": {
+              "type": "string",
+              "enum": [
+                "SERVIDOR",
+                "FIREWALL"
+              ]
+            }
+          },
+          "ipOrigem": {
+            "type": "string",
+            "description": "IP de origem (ou prefixo, ex.: 192.168.)"
+          },
+          "ipDestino": {
+            "type": "string",
+            "description": "IP de destino (ou prefixo)"
+          },
+          "segmentoRede": {
+            "type": "string",
+            "description": "Segmento de rede exato, ex.: Segment A"
+          },
+          "texto": {
+            "type": "string",
+            "description": "Texto contido em usu\u00e1rio, dispositivo, geolocaliza\u00e7\u00e3o ou payload"
+          },
+          "dataInicio": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Data/hora m\u00ednima (ISO 8601)",
+            "example": "2023-01-01T00:00:00"
+          },
+          "dataFim": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Data/hora m\u00e1xima (ISO 8601)",
+            "example": "2023-12-31T23:59:59"
+          },
+          "pontuacaoMin": {
+            "type": "number",
+            "format": "double",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00ednima (0-100)"
+          },
+          "pontuacaoMax": {
+            "type": "number",
+            "format": "double",
+            "description": "Pontua\u00e7\u00e3o de anomalia m\u00e1xima (0-100)"
+          },
+          "situacao": {
+            "type": "string",
+            "description": "ATIVOS (padr\u00e3o), EXCLUIDOS ou TODOS",
+            "enum": [
+              "ATIVOS",
+              "EXCLUIDOS",
+              "TODOS"
+            ]
+          }
+        }
+      },
+      "SolicitacaoRelatorio": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "CSV",
+              "ESTATISTICAS"
+            ]
+          },
+          "filtro": {
+            "$ref": "#/components/schemas/FiltroAtaque"
+          }
+        },
+        "required": [
+          "tipo"
+        ]
+      },
+      "RelatorioResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "CSV",
+              "ESTATISTICAS"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDENTE",
+              "PROCESSANDO",
+              "CONCLUIDO",
+              "ERRO"
+            ]
+          },
+          "solicitante": {
+            "type": "string"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "iniciadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "concluidoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "registros": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "mensagemErro": {
+            "type": "string"
+          },
+          "download": {
+            "type": "string"
+          }
+        }
+      },
+      "ErroImportacao": {
+        "type": "object",
+        "properties": {
+          "registro": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "coluna": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "string"
+          },
+          "mensagem": {
+            "type": "string"
+          }
+        }
+      },
+      "ImportacaoResponse": {
+        "type": "object",
+        "properties": {
+          "arquivo": {
+            "type": "string"
+          },
+          "lidos": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "importados": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "duplicados": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejeitados": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "concluida": {
+            "type": "boolean"
+          },
+          "mensagemFalha": {
+            "type": "string"
+          },
+          "relatorioErros": {
+            "type": "string"
+          },
+          "duracaoMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErroImportacao"
+            }
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "usuario": {
+            "type": "string",
+            "minLength": 1
+          },
+          "senha": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "senha",
+          "usuario"
+        ]
+      },
+      "Token": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "expiraEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usuario": {
+            "type": "string"
+          },
+          "perfis": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "StatusResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "mensagem": {
+            "type": "string"
+          },
+          "horario": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TraducoesResponse": {
+        "type": "object",
+        "properties": {
+          "idioma": {
+            "type": "string"
+          },
+          "mensagens": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "UsuarioResponse": {
+        "type": "object",
+        "properties": {
+          "usuario": {
+            "type": "string"
+          },
+          "perfis": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ContagemGrupo": {
+        "type": "object",
+        "properties": {
+          "valor": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percentual": {
+            "type": "number",
+            "format": "double"
+          },
+          "pontuacaoMedia": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "EstatisticaTipoAtaque": {
+        "type": "object",
+        "properties": {
+          "tipoAtaque": {
+            "type": "string",
+            "enum": [
+              "MALWARE",
+              "DDOS",
+              "INTRUSAO"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percentual": {
+            "type": "number",
+            "format": "double"
+          },
+          "pontuacaoMedia": {
+            "type": "number",
+            "format": "double"
+          },
+          "pontuacaoMaxima": {
+            "type": "number",
+            "format": "double"
+          },
+          "severidadeBaixa": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "severidadeMedia": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "severidadeAlta": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bloqueados": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ContagemMensal": {
+        "type": "object",
+        "properties": {
+          "mes": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "severidadeAlta": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ultimoRegistro": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PaginaAtaqueResponse": {
+        "type": "object",
+        "properties": {
+          "conteudo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AtaqueResponse"
+            }
+          },
+          "pagina": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tamanho": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElementos": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPaginas": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

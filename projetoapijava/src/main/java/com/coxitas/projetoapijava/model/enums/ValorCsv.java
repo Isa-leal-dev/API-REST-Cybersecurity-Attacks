@@ -21,6 +21,6 @@ public interface ValorCsv {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Valor '" + valor + "' inválido para " + tipo.getSimpleName()
-                                + ". Esperado um de: " + Arrays.toString(tipo.getEnumConstants())));
+                                + ". Esperado um de: " + Arrays.stream(tipo.getEnumConstants()).map(ValorCsv::getValorCsv).toList()));
     }
 }

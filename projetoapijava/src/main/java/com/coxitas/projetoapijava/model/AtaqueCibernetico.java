@@ -7,6 +7,7 @@ import com.coxitas.projetoapijava.model.enums.Protocolo;
 import com.coxitas.projetoapijava.model.enums.TipoAtaque;
 import com.coxitas.projetoapijava.model.enums.TipoPacote;
 import com.coxitas.projetoapijava.model.enums.TipoTrafego;
+import com.coxitas.projetoapijava.model.enums.ValorCsv;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -15,7 +16,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -49,6 +49,10 @@ public class AtaqueCibernetico {
      */
     @Column(name = "hash_registro", nullable = false, length = 64, updatable = false)
     private String hashRegistro;
+
+    /** Exclusão lógica: preenchido quando o registro é excluído; {@code null} = registro ativo. */
+    @Column(name = "excluido_em")
+    private LocalDateTime excluidoEm;
 
     /** CSV: "Timestamp" */
     @Column(name = "data_hora", nullable = false)
@@ -222,21 +226,46 @@ public class AtaqueCibernetico {
         return hashRegistro;
     }
 
-    /** Preenche o hash automaticamente antes de inserir/atualizar no banco. */
+    /**
+     * Preenche o hash ao inserir. Ele identifica o conteúdo de ORIGEM do registro e não muda em
+     * atualizações: assim, reimportar o CSV não recria um registro que foi editado pela API.
+     */
     @PrePersist
-    @PreUpdate
-    void atualizarHash() {
-        this.hashRegistro = calcularHash();
+    void preencherHash() {
+        if (hashRegistro == null) {
+            this.hashRegistro = calcularHash();
+        }
     }
 
-    /** Calcula o SHA-256 (hexadecimal) dos 25 campos, na ordem do CSV. Campos nulos contam como vazio. */
+    public LocalDateTime getExcluidoEm() {
+        return excluidoEm;
+    }
+
+    public boolean isExcluido() {
+        return excluidoEm != null;
+    }
+
+    /** Exclusão lógica: o registro continua no banco, mas deixa de aparecer nas consultas. */
+    public void excluir() {
+        this.excluidoEm = LocalDateTime.now();
+    }
+
+    public void restaurar() {
+        this.excluidoEm = null;
+    }
+
+    /**
+     * Calcula o SHA-256 (hexadecimal) dos 25 campos, na ordem do CSV. Campos nulos contam como vazio.
+     * Enums entram pelo valor do CSV ({@link ValorCsv#getValorCsv()}), e não por {@code toString()}/{@code name()}:
+     * o hash precisa ser estável, senão uma mudança de código faria a reimportação duplicar todo o banco.
+     */
     public String calcularHash() {
         String conteudo = Stream.of(dataHora, ipOrigem, ipDestino, portaOrigem, portaDestino, protocolo,
                         tamanhoPacote, tipoPacote, tipoTrafego, dadosPayload, indicadoresMalware,
                         pontuacaoAnomalia, alertasAvisos, tipoAtaque, assinaturaAtaque, acaoTomada,
                         nivelSeveridade, informacoesUsuario, informacoesDispositivo, segmentoRede,
                         geolocalizacao, informacoesProxy, logsFirewall, alertasIdsIps, origemLog)
-                .map(v -> Objects.toString(v, ""))
+                .map(v -> v instanceof ValorCsv e ? e.getValorCsv() : Objects.toString(v, ""))
                 .collect(Collectors.joining("\u001F")); // separador que não aparece nos dados
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(conteudo.getBytes(StandardCharsets.UTF_8));

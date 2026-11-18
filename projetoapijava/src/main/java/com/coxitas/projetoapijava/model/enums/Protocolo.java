@@ -17,9 +17,4 @@ public enum Protocolo implements ValorCsv {
     public String getValorCsv() {
         return valorCsv;
     }
-
-    @Override
-    public String toString() {
-        return valorCsv;
-    }
 }

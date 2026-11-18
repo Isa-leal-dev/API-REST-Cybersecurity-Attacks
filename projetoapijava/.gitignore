@@ -38,3 +38,6 @@ data/*.csv
 ### Saídas da importação ###
 logs/
 relatorios/
+
+### Segredos locais (modelo em .env.example) ###
+.env

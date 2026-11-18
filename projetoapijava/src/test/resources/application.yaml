@@ -6,7 +6,24 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+    open-in-view: false
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
 
 app:
   importacao:
     habilitada: false
+  relatorios:
+    diretorio: target/relatorios-api-teste
+  # Credenciais fictícias, válidas só nos testes (H2 em memória). Os segredos reais ficam no .env.
+  seguranca:
+    admin:
+      usuario: admin
+      senha: admin123
+    analista:
+      usuario: analista
+      senha: analista123
+    jwt:
+      segredo: segredo-usado-apenas-nos-testes-automatizados-0123456789
