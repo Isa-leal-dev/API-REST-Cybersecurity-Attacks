@@ -39,3 +39,9 @@ Tudo está em [`projetoapijava/README.md`](projetoapijava/README.md):
 - [testes](projetoapijava/README.md#testes) e [estrutura do código](projetoapijava/README.md#estrutura-do-código).
 
 A especificação OpenAPI também está versionada em [`projetoapijava/docs/openapi.json`](projetoapijava/docs/openapi.json).
+
+---
+
+## 👩‍💻 Autores
+
+Desenvolvido por Fernanda Naomi, Isabela Leal, Gabriela Reis e Henrique Morato.
