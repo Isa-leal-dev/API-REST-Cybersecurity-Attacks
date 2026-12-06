@@ -145,6 +145,57 @@ ele não muda quando o registro é editado pela API, e registros excluídos logi
 Assim, reimportar o CSV não recria um registro que foi editado nem um que foi excluído.
 O teste `AtaqueCiberneticoTest.hashEEstavelEntreVersoes` trava a fórmula: se ela mudar, a próxima importação duplicaria o banco.
 
+**Conferência no banco (SQL)**
+
+Depois da importação, confira direto no PostgreSQL com `psql -h localhost -U postgres -d cyberattacks`:
+
+```sql
+-- 07: todos os registros foram gravados (esperado: 40000)
+SELECT COUNT(*) AS total,
+       COUNT(*) FILTER (WHERE excluido_em IS NULL)     AS ativos,
+       COUNT(*) FILTER (WHERE excluido_em IS NOT NULL) AS excluidos
+FROM ataque_cibernetico;
+
+-- 09: nenhum registro duplicado (esperado: 0 linhas e duplicados = 0)
+SELECT hash_registro, COUNT(*) FROM ataque_cibernetico
+GROUP BY hash_registro HAVING COUNT(*) > 1;
+
+SELECT COUNT(*) - COUNT(DISTINCT hash_registro) AS duplicados FROM ataque_cibernetico;
+
+-- 09: a restrição UNIQUE que garante a idempotência (esperado: uk_ataque_cibernetico_hash, tipo u)
+SELECT conname, contype FROM pg_constraint
+WHERE conrelid = 'ataque_cibernetico'::regclass AND contype = 'u';
+
+-- Mesmos números de GET /api/estatisticas/tipos-ataque
+SELECT tipo_ataque, COUNT(*) AS total,
+       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS percentual,
+       ROUND(AVG(pontuacao_anomalia)::numeric, 2)        AS pontuacao_media
+FROM ataque_cibernetico
+WHERE excluido_em IS NULL
+GROUP BY tipo_ataque ORDER BY total DESC;
+
+-- Mesmo resultado do filtro combinado da demonstração (esperado: 32)
+SELECT COUNT(*) FROM ataque_cibernetico
+WHERE excluido_em IS NULL AND tipo_ataque = 'DDOS' AND nivel_severidade = 'ALTO'
+  AND protocolo = 'TCP' AND data_hora >= '2023-01-01' AND pontuacao_anomalia >= 90;
+```
+
+Resultado com o dataset completo (PostgreSQL 16):
+
+```
+ total | ativos | excluidos         duplicados          conname
+-------+--------+-----------       ------------        ----------------------------
+ 40000 |  40000 |         0                  0         uk_ataque_cibernetico_hash
+
+ tipo_ataque | total | percentual | pontuacao_media
+-------------+-------+------------+-----------------
+ DDOS        | 13428 |      33.57 |           50.24
+ MALWARE     | 13307 |      33.27 |           50.13
+ INTRUSAO    | 13265 |      33.16 |           49.98
+```
+
+Rodando a importação de novo (`POST /api/importacao` ou reiniciando a aplicação), as consultas acima continuam iguais.
+
 ---
 
 ## Projeto 2: API REST e página web
@@ -155,6 +206,7 @@ O teste `AtaqueCiberneticoTest.hashEEstavelEntreVersoes` trava a fórmula: se el
 |---|---|---|
 | `GET /api/status` | público | A API está no ar |
 | `GET /api/i18n?lang=en` | público | Textos da página web no idioma pedido |
+| `POST /api/auth/login` | público | Confere usuário e senha e devolve o token JWT |
 | `GET /api/eu` | autenticado | Usuário e perfis |
 | `GET /api/ataques` | ANALISTA | Lista paginada com filtros combinados |
 | `GET /api/ataques/{id}` | ANALISTA | Um ataque |
@@ -186,6 +238,28 @@ O perfil ADMIN também tem as permissões de ANALISTA.
 | 08 Relatórios assíncronos | Pool de threads `relatorio-*`; CSV via `CompletableFuture.supplyAsync`; estatísticas com 9 consultas em paralelo unidas por `CompletableFuture.allOf` | `relatorio/RelatorioService`, `config/AsyncConfig` |
 | 09 i18n + página web | `messages.properties` (pt-BR) e `messages_en.properties`, escolhidos por `Accept-Language` ou `?lang=`; a página em HTML/CSS/JS puro lê os textos de `/api/i18n` (`ResourceBundle`) | `config/IdiomaConfig`, `static/` |
 | 10 Integração, testes e documentação | `POST /api/importacao`; o CSV exportado pela API é reimportável pelo Projeto 1; OpenAPI; 73 testes | `docs/openapi.json`, `src/test/` |
+
+### Autenticação: por que JWT e não HTTP Basic
+
+A etapa 06 pede autenticação e autorização básicas, ou seja, saber **quem** chama a API e **o que** cada perfil pode fazer.
+Isso está coberto com Spring Security: usuários com senha em BCrypt, dois perfis (ADMIN e ANALISTA) e regras por rota.
+
+O transporte das credenciais é por token JWT, não por HTTP Basic. O HTTP Basic está desligado de propósito, e o teste
+`StatusESegurancaTest.httpBasicNaoEMaisAceito` confirma que ele é recusado. Os motivos:
+
+- **A senha trafega uma vez só.** Com HTTP Basic, usuário e senha vão em Base64 (não criptografados) em **toda** requisição.
+  Com JWT, a senha vai só em `POST /api/auth/login`; as demais requisições levam um token assinado (HMAC-SHA256) que expira (`JWT_EXPIRACAO`, padrão 2 h).
+- **A página web não precisa guardar a senha.** Com HTTP Basic, o JavaScript teria de manter a senha em memória para mandá-la a cada chamada,
+  ou depender da janela de login do navegador, que não tem "sair". Com JWT, a página guarda só o token, apenas nesta aba (`sessionStorage`), e o descarta ao sair.
+- **Sem sessão no servidor.** O token já carrega o usuário e os perfis, então a API continua sem estado (`SessionCreationPolicy.STATELESS`) e sem CSRF a tratar.
+- **Mesmo fluxo no Swagger:** login em `POST /api/auth/login`, depois **Authorize** com o token.
+
+| Situação | Resposta | Teste |
+|---|---|---|
+| Sem token, token adulterado ou expirado | 401 | `StatusESegurancaTest` |
+| Credenciais erradas no login | 401 | `StatusESegurancaTest` |
+| ANALISTA tentando alterar dados ou importar | 403 | `StatusESegurancaTest.analistaPodeLerMasNaoAlterar` |
+| Cabeçalho `Authorization: Basic ...` | 401 | `StatusESegurancaTest.httpBasicNaoEMaisAceito` |
 
 ### Formato dos erros
 
