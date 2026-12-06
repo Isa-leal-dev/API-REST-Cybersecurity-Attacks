@@ -1,11 +1,13 @@
 spring:
   application:
     name: projetoapijava
+  config:
+    import: optional:file:.env[.properties]   # segredos locais (modelo em .env.example)
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/cyberattacks?reWriteBatchedInserts=true}
     username: ${DB_USER:postgres}
-    password: ${DB_PASSWORD:postgres}
+    password: ${DB_PASSWORD:}
 
   jpa:
     hibernate:
@@ -17,6 +19,11 @@ spring:
           batch_size: 1000
         order_inserts: true
 
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false   # idioma não suportado → messages.properties (pt-BR)
+
 app:
   importacao:
     habilitada: ${IMPORTAR_CSV:true}
@@ -24,8 +31,30 @@ app:
     tamanho-lote: 1000
     diretorio-relatorios: ${RELATORIOS_DIR:relatorios}
 
+  relatorios:
+    diretorio: ${RELATORIOS_API_DIR:relatorios/api}
+    threads: 4
+
+  seguranca:
+    admin:
+      usuario: ${ADMIN_USUARIO:}
+      senha: ${ADMIN_SENHA:}
+    analista:
+      usuario: ${ANALISTA_USUARIO:}
+      senha: ${ANALISTA_SENHA:}
+    jwt:
+      segredo: ${JWT_SEGREDO:}  # obrigatório, mín. 32 bytes
+      expiracao: ${JWT_EXPIRACAO:2h}
+      emissor: api-ataques-ciberneticos
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+
 logging:
   file:
-    name: logs/importacao.log
+    name: logs/aplicacao.log
   level:
     com.coxitas.projetoapijava: INFO
