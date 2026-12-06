@@ -1,3 +1,31 @@
 spring:
   application:
     name: projetoapijava
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cyberattacks?reWriteBatchedInserts=true}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+
+  jpa:
+    hibernate:
+      ddl-auto: update   # cria/atualiza a tabela a partir da entidade
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 1000
+        order_inserts: true
+
+app:
+  importacao:
+    habilitada: ${IMPORTAR_CSV:true}
+    arquivo: ${CSV_PATH:data/cybersecurity_attacks.csv}
+    tamanho-lote: 1000
+    diretorio-relatorios: ${RELATORIOS_DIR:relatorios}
+
+logging:
+  file:
+    name: logs/importacao.log
+  level:
+    com.coxitas.projetoapijava: INFO
